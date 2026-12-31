@@ -146,7 +146,9 @@ object Engine {
         edit(id) { p -> clips(p).filter { it.getInt("n") in which }.forEach { it.put("state", "waiting") } }
         val p = get(id)!!; val uri = Uri.parse(p.getString("uri")); val src = Source(p.getDouble("duration"), p.getInt("width"), p.getInt("height"), true); val pl = plan(p); val st = pl.st; val rs = rules(p); val (words, _) = Speech(ctx, uri, File(folder(id), "speech.json"), { stopping }) {}.run(src.duration)
         which.forEachIndexed { i, n ->
-            if (stopping) throw Stopped(); val c = clips(get(id)!!).first { it.getInt("n") == n }; val stage = "Making clip ${i + 1} of ${which.size}"; fun up(f: Double) = tell(id, stage, (i + f) / which.size); up(0.0); edit(id) { c.put("state", "making").put("error", "") }
+            if (stopping) throw Stopped(); val c = clips(get(id)!!).first { it.getInt("n") == n }; val stage = "Making clip ${i + 1} of ${which.size}"
+            fun up(f: Double) { tell(id, stage, (i + f) / which.size) }
+            up(0.0); edit(id) { c.put("state", "making").put("error", "") }
             val a = c.getDouble("start"); val b = c.getDouble("end"); val out = File(folder(id), "clip%03d.mp4".format(n)); val tmp = File(folder(id), "making.mp4"); val thumb = File(folder(id), "clip%03d.jpg".format(n))
             val inside = words.filter { (it.start + it.end) / 2 in a..b }.map { Word(it.text, (it.start - a).coerceAtLeast(0.0), (it.end - a).coerceAtMost(b - a)) }
             val ratio = st.w.toDouble() / st.h; val share = src.height * ratio / src.width
