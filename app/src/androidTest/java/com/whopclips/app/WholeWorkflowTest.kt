@@ -21,6 +21,8 @@ class WholeWorkflowTest {
     private fun wait(id: String, min: Int = 40): JSONObject { val end = System.currentTimeMillis() + min * 60_000L; var last = ""; while (System.currentTimeMillis() < end) { val p = Engine.get(id)!!; val s = p.optString("stage") + " " + (p.optDouble("progress") * 100).toInt(); if (s != last) { last = s; android.util.Log.i("WhopTest", s) }; if (p.getString("status") != "working") return p; Thread.sleep(1000) }; throw AssertionError("timed out") }
     private fun shot(n: String) { ins.uiAutomation.takeScreenshot()?.let { b -> File(ctx.getExternalFilesDir(null), "$n.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) } } }
 
+    private fun tap(x: Int, y: Int) { ins.uiAutomation.executeShellCommand("input tap $x $y").close() }
+
     @Test fun fromVideoToGallery() {
         Engine.start(ctx); ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(4000); shot("1-start")
         val id = Engine.create(Uri.fromFile(asset("sample.mp4"))); Engine.logo(id, Uri.fromFile(asset("logo.png")))
@@ -36,7 +38,7 @@ class WholeWorkflowTest {
         }
         assertTrue(p.getString("note").contains("asked for 10")); assertEquals(c.size, Engine.save(id, emptyList()))
         if (Build.VERSION.SDK_INT >= 29) ctx.contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, null, MediaStore.Video.Media.RELATIVE_PATH + " LIKE '%Whop Clips%'", null, null)!!.use { assertTrue(it.count >= c.size) }
-        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(3000); shot("3-finished")
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(3000); tap(540, 1280); Thread.sleep(2500); shot("3-finished"); tap(540, 1500); Thread.sleep(2500); shot("4-clip")
         // a stop in the middle keeps what was done, and continuing finishes the rest
         Engine.remake(id, listOf(1)); Thread.sleep(3000); Engine.stop(id); assertEquals("stopped", wait(id).getString("status")); Engine.go(id, 0); assertEquals("done", wait(id).getString("status"))
     }

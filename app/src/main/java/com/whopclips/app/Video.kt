@@ -104,7 +104,7 @@ object Video {
         val th = HandlerThread("export").apply { start() }; val h = Handler(th.looper); val done = CountDownLatch(1); var err: Exception? = null; lateinit var tr: Transformer; val pr = ProgressHolder(); var at = 0
         h.post {
             runCatching {
-                tr = Transformer.Builder(ctx).setLooper(th.looper).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
+                tr = Transformer.Builder(ctx).setLooper(th.looper).setPortraitEncodingEnabled(true).setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .setEncoderFactory(DefaultEncoderFactory.Builder(ctx).setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(9_000_000).build()).setEnableFallback(true).build())
                     .addListener(object : Transformer.Listener { override fun onCompleted(c: Composition, r: ExportResult) = done.countDown(); override fun onError(c: Composition, r: ExportResult, e: ExportException) { err = e; done.countDown() } }).build()
                 tr.start(comp, out.path)

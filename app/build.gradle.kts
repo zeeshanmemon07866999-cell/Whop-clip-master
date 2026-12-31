@@ -26,9 +26,9 @@ android {
 dependencies {
     implementation(files("libs/sherpa-onnx.aar"))
     implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.media3:media3-transformer:1.5.1")
-    implementation("androidx.media3:media3-effect:1.5.1")
-    implementation("androidx.media3:media3-common:1.5.1")
+    implementation("androidx.media3:media3-transformer:1.8.0")
+    implementation("androidx.media3:media3-effect:1.8.0")
+    implementation("androidx.media3:media3-common:1.8.0")
     implementation("com.google.mlkit:face-detection:16.1.7")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

@@ -22,7 +22,7 @@ class Look(ctx: Context, private val st: Style, headline: String, words: List<Wo
     private val k = min(st.w, if (st.h > st.w) st.h * 9 / 16 else st.h) / 1080f
     private val capFace = Typeface.createFromAsset(ctx.assets, "fonts/Montserrat-ExtraBold.ttf"); private val headFace = Typeface.createFromAsset(ctx.assets, "fonts/Anton-Regular.ttf")
     private fun paint(f: Typeface, size: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = f; textSize = size; textAlign = Paint.Align.LEFT; strokeJoin = Paint.Join.ROUND }
-    private val cap = paint(capFace, st.captionSize * k); private val gap = cap.measureText(" ") * 1.3f; private val safe = st.w * .86f
+    private val cap = paint(capFace, st.captionSize * k); private val gap = cap.measureText(" ") * 1.6f; private val safe = st.w * .86f
     private val logo: Bitmap? = st.logo?.let { BitmapFactory.decodeFile(it) }
     val logoBox: RectF? = logo?.let { b ->
         var lw = st.w * st.logoSize / 100; var lh = lw * b.height / b.width; if (lh > st.h * .3f) { lw *= st.h * .3f / lh; lh = st.h * .3f }

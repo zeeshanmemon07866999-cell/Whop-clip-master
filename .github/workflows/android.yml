@@ -41,6 +41,7 @@ jobs:
           disk-size: 8G
           script: |
             adb logcat -c
+            adb shell settings put global hide_error_dialogs 1
             gradle --no-daemon installDebug installDebugAndroidTest
             adb shell pm grant com.whopclips.app android.permission.POST_NOTIFICATIONS || true
             adb shell am instrument -w -r com.whopclips.app.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
