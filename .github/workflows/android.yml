@@ -51,9 +51,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: phone-test, path: "seen\nresult.txt\nlogcat.txt" }
+      - name: Keep the clips made by the test
+        if: always() && steps.phone.outcome != 'skipped'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          grep -E "WhopTest: clips|WhopClips|AndroidRuntime" logcat.txt > seen/log.txt || true
+          find seen -type f -exec zip -qj test-clips.zip {} +
+          gh release view test-clips >/dev/null 2>&1 || gh release create test-clips --prerelease --title "Clips made by the automatic test" --notes "Made from the sample video on an emulated phone."
+          gh release upload test-clips test-clips.zip --clobber
       - name: Phone test must pass
         if: steps.phone.outcome != 'success'
         run: exit 1
       - name: Publish the install file
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create v1.0.${{ github.run_number }} out/Whop-Clip-Master.apk --title "Whop Clip Master 1.0.${{ github.run_number }}" --notes "Open this page on your Android phone and tap Whop-Clip-Master.apk to install."
+        run: gh release create v1.0.${{ github.run_number }} --latest out/Whop-Clip-Master.apk --title "Whop Clip Master 1.0.${{ github.run_number }}" --notes "Open this page on your Android phone and tap Whop-Clip-Master.apk to install."
