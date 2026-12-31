@@ -81,8 +81,13 @@ object Engine {
         f.outputStream().use { o -> android.graphics.Bitmap.createScaledBitmap(b, (b.width * k).toInt().coerceAtLeast(1), (b.height * k).toInt().coerceAtLeast(1), true).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) }
         edit(id) { it.put("logo", f.name) }
     }
-    fun readRules(id: String, text: String) = edit(id) { p -> p.put("rulesText", text).put("rules", JSONArray().also { a -> Rules.understand(text).forEach { a.put(json(it)) } }) }
-    fun rule(id: String, i: Int, change: JSONObject) = edit(id) { p -> p.getJSONArray("rules").getJSONObject(i).let { r -> change.keys().forEach { k -> r.put(k, change.get(k)) } } }
+    fun readRules(id: String, text: String) = edit(id) { p -> p.put("rulesText", text).put("rules", JSONArray().also { a -> Rules.understand(text).forEach { a.put(json(it)) } }); lengths(p) }
+
+    /** Campaign limits on clip length, as (shortest, longest). */
+    private fun limits(p: JSONObject): Pair<Double?, Double?> { val on = rules(p).filter { it.on && it.kind in listOf("mandatory", "prohibited") && it.question.isEmpty() }; return on.filter { it.type == "min_duration" }.maxOfOrNull { it.num!! } to on.filter { it.type == "max_duration" }.minOfOrNull { it.num!! } }
+    /** Fill in the campaign's lengths once. The user can still change them inside those limits. */
+    private fun lengths(p: JSONObject) { val (lo, hi) = limits(p); lo?.let { p.put("min", it) }; hi?.let { p.put("max", it) }; if (p.getDouble("min") >= p.getDouble("max")) { if (hi != null && lo == null) p.put("min", Math.floor(hi / 2)) else if (hi == null) p.put("max", p.getDouble("min") + 30) } }
+    fun rule(id: String, i: Int, change: JSONObject) = edit(id) { p -> p.getJSONArray("rules").getJSONObject(i).let { r -> change.keys().forEach { k -> r.put(k, change.get(k)) } }; lengths(p) }
     fun remove(id: String) { if (active == id) stop(id); synchronized(lock) { all.remove(id) }; File(dir, id).deleteRecursively() }
 
     private fun json(r: Rule) = JSONObject().put("type", r.type).put("label", r.label).put("text", r.text).put("kind", r.kind).put("num", r.num ?: JSONObject.NULL).put("list", JSONArray(r.list)).put("position", r.position ?: "").put("start", r.start ?: JSONObject.NULL).put("end", r.end ?: JSONObject.NULL).put("hasTime", r.hasTime).put("question", r.question).put("check", r.check).put("on", r.on)
@@ -94,7 +99,8 @@ object Engine {
     private class Plan(val lo: Double, val hi: Double, val st: Style)
     private fun plan(p: JSONObject): Plan {
         val on = rules(p).filter { it.on && it.kind in listOf("mandatory", "prohibited") && it.question.isEmpty() }; fun t(k: String) = on.filter { it.type == k }
-        var lo = p.getDouble("min"); var hi = p.getDouble("max"); t("min_duration").maxOfOrNull { it.num!! }?.let { lo = it; if (t("max_duration").isEmpty() && hi < lo + 5) hi = lo + 30 }; t("max_duration").minOfOrNull { it.num!! }?.let { hi = it; if (lo > hi) lo = hi / 2 }
+        val (rl, rh) = limits(p); var lo = maxOf(p.getDouble("min"), rl ?: 0.0); var hi = minOf(p.getDouble("max"), rh ?: 1e9)
+        if (lo >= hi) { if (rh != null && rl == null) lo = hi / 2 else hi = minOf(rh ?: 1e9, lo + 30) }
         var w = 1080; var h = 1920; t("aspect").firstOrNull()?.list?.firstOrNull()?.let { a -> when (a) { "16:9" -> { w = 1920; h = 1080 }; "1:1" -> h = 1080; "4:5" -> h = 1350 } }
         var pos = p.getString("logoPos"); var s = p.getDouble("logoStart"); var e = p.num("logoEnd")
         t("logo").forEach { r -> r.position?.let { pos = it }; if (r.hasTime) { s = r.start ?: 0.0; e = r.end }; r.num?.let { m -> e?.let { x -> if (x - s < m) e = s + m } } }
