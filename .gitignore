@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+app/libs/
+app/src/main/assets/model.onnx
+app/src/main/assets/tokens.txt
+app/src/main/assets/vad.onnx
+release.jks
